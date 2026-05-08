@@ -1,4 +1,5 @@
 local Players = game:GetService("Players")
+local MarketplaceService = game:GetService("MarketplaceService")
 local VirtualUser = game:GetService("VirtualUser")
 local LocalPlayer = Players.LocalPlayer
 
@@ -7,6 +8,9 @@ LocalPlayer.Idled:Connect(function()
     VirtualUser:CaptureController()
     VirtualUser:ClickButton2(Vector2.new())
 end)
+
+-- Gamepass to detect
+local GAMEPASS_ID = 5849551 -- replace with actual gamepass ID
 
 -- Names to detect
 local watchList = {
@@ -58,8 +62,23 @@ local function isWatched(name)
 end
 
 local function checkPlayer(player)
-    if player ~= LocalPlayer and isWatched(player.Name) then
+    if player == LocalPlayer then
+        return
+    end
+
+    -- Username detection
+    if isWatched(player.Name) then
         LocalPlayer:Kick('Kicked because of "' .. player.Name .. '"')
+        return
+    end
+
+    -- Gamepass detection
+    local success, ownsPass = pcall(function()
+        return MarketplaceService:UserOwnsGamePassAsync(player.UserId, GAMEPASS_ID)
+    end)
+
+    if success and ownsPass then
+        LocalPlayer:Kick('Kicked because "' .. player.Name .. '" owns the gamepass')
     end
 end
 
